@@ -8,7 +8,7 @@ Verified on the development Mac:
 - Cached reopen shows rows synchronously without a second menu scan. A fresh embedding provider reads persisted vectors without regenerating them. Incremental vector updates preserve text search.
 - `cargo clippy --all-targets -- -D warnings`, formatting, and whitespace checks pass.
 - The signed bundle passes its new `--check-updater` startup validation. This caught and prevents recurrence of the missing Sparkle archive-verification setting.
-- Developer ID signing uses hardened runtime. The 0.1.1 bundle passed Apple notarization, stapling/validation, and Gatekeeper assessment.
+- Developer ID signing uses hardened runtime. The 0.1.2 bundle passed Apple notarization, stapling/validation, and Gatekeeper assessment.
 - The rendered native preview was reviewed after the app-picker change. It uses sample commands rather than private app menus.
 
 Live checks completed on November 27, 2026:
