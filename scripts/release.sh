@@ -27,7 +27,7 @@ spctl --assess --type execute --verbose "$APP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ARCHIVE"
 SPARKLE_ROOT="$(mise where github:sparkle-project/Sparkle)"
 if [[ -f appcast.xml ]]; then cp appcast.xml dist/updates/appcast.xml; fi
-"$SPARKLE_ROOT/bin/generate_appcast" --ed-key-file "$LUMA_SPARKLE_KEY" --download-url-prefix "https://github.com/JaTochNietDan/luma/releases/download/v${VERSION}/" dist/updates
+"$SPARKLE_ROOT/bin/generate_appcast" --ed-key-file "$LUMA_SPARKLE_KEY" --maximum-versions 1 --maximum-deltas 0 --download-url-prefix "https://github.com/JaTochNietDan/luma/releases/download/v${VERSION}/" dist/updates
 "$SPARKLE_ROOT/bin/sign_update" --verify --ed-key-file "$LUMA_SPARKLE_KEY" dist/updates/appcast.xml
 shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
 echo "Ready: $ARCHIVE"
