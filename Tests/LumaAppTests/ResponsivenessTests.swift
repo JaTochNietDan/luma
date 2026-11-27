@@ -48,4 +48,24 @@ final class ResponsivenessTests: XCTestCase {
         XCTAssertEqual(scans, 1)
         XCTAssertFalse(model.results.isEmpty, "Cached rows must be visible synchronously on reopen")
     }
+
+    @MainActor
+    func testRefreshNeverPublishesEmptyRows() async {
+        let model = PaletteModel(commandSource: { _ in PaletteModel.samples })
+        model.demo = true; model.semantic = false
+        defer { model.suspendBackgroundWork() }
+        let loaded = expectation(description: "Initial rows")
+        model.$results.filter { !$0.isEmpty }.prefix(1).sink { _ in loaded.fulfill() }.store(in: &subscriptions)
+        model.load(NSRunningApplication.current)
+        await fulfillment(of: [loaded], timeout: 2)
+        var emptyUpdates = 0
+        let observer = model.$results.sink { if $0.isEmpty { emptyUpdates += 1 } }
+        model.load(NSRunningApplication.current, forceRefresh: true)
+        XCTAssertFalse(model.results.isEmpty)
+        let settled = expectation(description: "Refresh settles")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { settled.fulfill() }
+        await fulfillment(of: [settled], timeout: 2)
+        XCTAssertEqual(emptyUpdates, 0, "Refresh must not remove and recreate the visible list")
+        withExtendedLifetime(observer) {}
+    }
 }

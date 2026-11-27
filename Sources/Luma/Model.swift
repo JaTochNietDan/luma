@@ -77,6 +77,7 @@ final class PaletteModel: ObservableObject {
     }
 
     func load(_ app: NSRunningApplication?, forceRefresh: Bool = false) {
+        let preserveRows = forceRefresh && target?.processIdentifier == app?.processIdentifier
         generation += 1; let current = generation
         suspendBackgroundWork(); searchGeneration += 1; pendingSearch?.cancel()
         focusRevision += 1; trusted = AXIsProcessTrusted(); target = app
@@ -84,7 +85,9 @@ final class PaletteModel: ObservableObject {
         replacingContext = true
         if !forceRefresh { query = "" }
         replacingContext = false
-        snapshot = nil; results = []; commandCount = 0; message = nil; loading = false; isSearching = false
+        snapshot = nil
+        if !preserveRows { results = []; commandCount = 0 }
+        message = nil; loading = false; isSearching = false
         guard trusted || demo else { return }
         guard let app else { message = "Switch to an app, then press your Luma shortcut."; return }
         let pid = app.processIdentifier
@@ -97,7 +100,9 @@ final class PaletteModel: ObservableObject {
         menuWorker.async {
             let commands = self.commandSource?(app) ?? (self.demo ? Self.samples : self.reader.read(pid: pid, bundle: app.bundleIdentifier ?? String(pid), shouldContinue: { !token.isCancelled }, onBatch: { partial in
                 DispatchQueue.main.async {
-                    guard current == self.generation, !token.isCancelled else { return }
+                    // Show an early usable menu once, then replace it with the finished scan.
+                    // Re-sorting every AX batch makes large menus jump while the user types.
+                    guard current == self.generation, !token.isCancelled, self.snapshot == nil else { return }
                     self.display(MenuSnapshot(partial), indexVectors: false)
                 }
             }))
@@ -205,7 +210,7 @@ final class PaletteModel: ObservableObject {
                     guard !token.isCancelled, self.snapshot === snapshot else { return }
                     self.semanticAvailable = true
                     if end == commands.count { snapshot.embeddingComplete = true; self.semanticIndexing = false }
-                    if (end % 64 == 0 || end == commands.count), self.semantic, self.query.count > 2 {
+                    if end == commands.count, self.semantic, self.query.count > 2 {
                         self.pendingRefinement?.cancel()
                         self.refine(snapshot, query: self.query, revision: self.searchGeneration)
                     }

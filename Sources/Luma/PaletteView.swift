@@ -108,7 +108,7 @@ struct PaletteView: View {
                     Spacer()
                     Text(result.command.enabled ? result.command.shortcut : "Unavailable").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(!result.command.enabled || model.isSearching)
+            }.buttonStyle(.plain).disabled(!result.command.enabled)
             Button { model.toggleFavorite(result.id) } label: {
                 Image(systemName: model.favorites.contains(result.id) ? "star.fill" : "star").font(.system(size: 12)).foregroundStyle(model.favorites.contains(result.id) ? accent : .secondary.opacity(0.5))
             }.buttonStyle(.plain).accessibilityLabel(model.favorites.contains(result.id) ? "Remove favorite" : "Favorite \(result.command.title)")

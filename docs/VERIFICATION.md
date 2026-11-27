@@ -1,10 +1,11 @@
-# Verification record — 0.1.2 preview
+# Verification record — 0.1.3 preview
 
 Verified on the development Mac:
 
-- 19 automated tests pass: seven Rust, five search/cache integration, and seven native application tests. Real Apple sentence embeddings ran successfully.
+- 20 automated tests pass: seven Rust, five search/cache integration, and eight native application tests. Real Apple sentence embeddings ran successfully.
 - Native regression tests cover Return while search is pending, repeated TextField commit values, preserving displayed rows during search, disabled commands, and Cmd+A selection in an actual AppKit text editor.
 - A 5,000-command test deliberately stalls the embedding factory for two seconds. Text indexing/results are required within one second, and a typed `new tab` query within 500 ms. Locally the fixture completed in about 39 ms and the query emitted its result in about 0.3 ms. These measurements exclude real Accessibility scanning and SwiftUI rendering; they establish that text search does not wait for NLP.
+- Refresh never publishes an empty result list; a regression test checks the published updates. Loading shows one early snapshot and the final scan, avoiding per-batch dimming and reordering.
 - Cached reopen shows rows synchronously without a second menu scan. A fresh embedding provider reads persisted vectors without regenerating them. Incremental vector updates preserve text search.
 - `cargo clippy --all-targets -- -D warnings`, formatting, and whitespace checks pass.
 - The signed bundle passes its new `--check-updater` startup validation. This caught and prevents recurrence of the missing Sparkle archive-verification setting.
