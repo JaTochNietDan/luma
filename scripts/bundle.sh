@@ -6,6 +6,7 @@ APP="dist/Luma.app"
 SPARKLE_ROOT="$(mise where github:sparkle-project/Sparkle)"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks" dist/Luma.iconset
 cp "$(swift build -c release --show-bin-path)/Luma" "$APP/Contents/MacOS/Luma"
+cp THIRD_PARTY_NOTICES.txt "$APP/Contents/Resources/THIRD_PARTY_NOTICES.txt"
 ditto "$SPARKLE_ROOT/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 swift scripts/icon.swift dist/icon.png
 for size in 16 32 128 256 512; do

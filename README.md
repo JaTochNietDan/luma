@@ -63,4 +63,4 @@ Curious about building it or contributing? See the [developer guide](docs/DEVELO
 
 ---
 
-Free to use, change, and share under the [MIT license](LICENSE).
+Free to use, change, and share under the [MIT license](LICENSE). [Third-party notices](THIRD_PARTY_NOTICES.txt).
