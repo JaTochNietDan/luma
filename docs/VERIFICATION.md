@@ -1,4 +1,4 @@
-# Verification record — 0.1.1 preview
+# Verification record — 0.1.2 preview
 
 Verified on the development Mac:
 
@@ -16,11 +16,11 @@ Live checks completed on November 27, 2026:
 - Accessibility onboarding displayed correctly. The user approved permission and authenticated the macOS prompt; System Settings showed Luma enabled.
 - Luma read real app menus. The user confirmed the physical Control + Option + Space shortcut opened the correct TextEdit context.
 - Initial live testing found Return and Cmd+A bugs. After the fixes, the user confirmed both Cmd+A selection and Return opening About TextEdit worked.
-- The initial large Safari menu exposed slow eager embedding generation. The subsequent queue/cache redesign passed the regression tests above, but its final live Safari check is pending because the Mac locked again before the new build could be launched.
+- The large Safari menu exposed slow eager embedding generation and a separate SwiftUI identity bug that retained stale rows. After separating queues, caching vectors, and using command identity consistently for list rows and scrolling, live Safari searches over more than 1,100 commands showed New Tab first for `new tab` and Show Downloads first after replacing the query with `downloads`. This is a functional live check, not a measured end-to-end latency benchmark.
 
 Remaining preview checks:
 
-- Live Safari responsiveness with the final 0.1.1 performance build, including a cold open and cached reopen.
+- Precisely measured cold-open and cached-reopen latency in Safari.
 - Broader VoiceOver, Spaces/displays, and application compatibility coverage.
 - Interactive-session idle CPU measurement for the latest build and full Sparkle installation from an older working version. Version 0.1.0 has a broken updater and requires a manual download.
 

@@ -69,10 +69,14 @@ struct PaletteView: View {
                     ScrollView {
                         LazyVStack(spacing: 3) {
                             ForEach(Array(model.results.enumerated()), id: \.element.id) { index, result in
-                                row(result, index: index).id(index)
+                                row(result, index: index).id(result.id)
                             }
                         }.padding(10)
-                    }.onChange(of: model.selection) { index in proxy.scrollTo(index, anchor: .center) }
+                    }.onChange(of: model.selection) { index in
+                        if model.results.indices.contains(index) {
+                            proxy.scrollTo(model.results[index].id, anchor: .center)
+                        }
+                    }
                 }
             }
             if let message = model.message, !model.results.isEmpty { Text(message).font(.caption).foregroundStyle(.secondary).padding(8) }
