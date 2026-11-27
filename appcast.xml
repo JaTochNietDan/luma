@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Luma</title>
         <item>
-            <title>0.1.2</title>
-            <pubDate>Fri, 27 Nov 2026 15:16:35 -0600</pubDate>
-            <sparkle:version>3</sparkle:version>
-            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+            <title>0.1.3</title>
+            <pubDate>Fri, 27 Nov 2026 15:19:17 -0600</pubDate>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/JaTochNietDan/luma/releases/download/v0.1.2/Luma-0.1.2-arm64.zip" length="2594534" type="application/octet-stream" sparkle:edSignature="PPAiaRk4uSvPd1lFlN8LFbzCBaPnBI6iV/hLbGEY+HQlh8bAssHditNyKZvZ2oYVK2pnjgNZNQU2oV/sYLqVBg=="></enclosure>
+            <enclosure url="https://github.com/JaTochNietDan/luma/releases/download/v0.1.3/Luma-0.1.3-arm64.zip" length="2594403" type="application/octet-stream" sparkle:edSignature="wh37NootGeRVX4URqstT9PP9dBC5lXJ5rDdVMj0XF6rZKYJVHm7hHalNMTKzq5hIX9DYCTr3Yj9S74Iz4z+xDw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: IZkbBGMPKOc47OzBXuQ1k2voOUHwrliNVdZVQfaOjBEVTQgasIpsbVl8jPWApiSo1G0hMsdj430Zof7JLcteCQ==
+edSignature: jWNXNy1fEgXK5xZeEEU8sfe2g6I4DxnnfTNk4DPvtN1Au31hlj97PTRZsgW3eLg5onEtoIaWrDQzmx+SEuhwAA==
 length: 1119
 -->

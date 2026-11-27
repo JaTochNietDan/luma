@@ -9,7 +9,7 @@ Verified on the development Mac:
 - Cached reopen shows rows synchronously without a second menu scan. A fresh embedding provider reads persisted vectors without regenerating them. Incremental vector updates preserve text search.
 - `cargo clippy --all-targets -- -D warnings`, formatting, and whitespace checks pass.
 - The signed bundle passes its new `--check-updater` startup validation. This caught and prevents recurrence of the missing Sparkle archive-verification setting.
-- Developer ID signing uses hardened runtime. The 0.1.2 bundle passed Apple notarization, stapling/validation, and Gatekeeper assessment.
+- Developer ID signing uses hardened runtime. The 0.1.3 bundle passed Apple notarization, stapling/validation, and Gatekeeper assessment.
 - The rendered native preview was reviewed after the app-picker change. It uses sample commands rather than private app menus.
 
 Live checks completed on November 27, 2026:
@@ -18,6 +18,8 @@ Live checks completed on November 27, 2026:
 - Luma read real app menus. The user confirmed the physical Control + Option + Space shortcut opened the correct TextEdit context.
 - Initial live testing found Return and Cmd+A bugs. After the fixes, the user confirmed both Cmd+A selection and Return opening About TextEdit worked.
 - The large Safari menu exposed slow eager embedding generation and a separate SwiftUI identity bug that retained stale rows. After separating queues, caching vectors, and using command identity consistently for list rows and scrolling, live Safari searches over more than 1,100 commands showed New Tab first for `new tab` and Show Downloads first after replacing the query with `downloads`. This is a functional live check, not a measured end-to-end latency benchmark.
+
+The final 0.1.3 build also passed a live Brave search/refresh check: Refresh updated the result count while retaining the same visible row elements.
 
 Remaining preview checks:
 
