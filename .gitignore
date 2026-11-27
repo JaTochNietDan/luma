@@ -1,0 +1,10 @@
+.build/
+dist/
+.DS_Store
+target/
+.deps/
+*.p12
+*.p8
+*.key
+*.password
+.env

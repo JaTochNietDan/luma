@@ -1,0 +1,21 @@
+# Use the existing Xcode Swift toolchain; no independent installation required.
+[tools]
+rust = "1.99.1"
+"github:cli/cli" = "2.97.0"
+"github:sparkle-project/Sparkle" = "2.10.0"
+[tasks.rust]
+run = "cargo build --release"
+[tasks.prepare]
+run = "bash scripts/prepare.sh"
+[tasks.build]
+depends = ["rust", "prepare"]
+run = "swift build"
+[tasks.test]
+depends = ["rust", "prepare"]
+run = "cargo test && swift test"
+[tasks.bundle]
+depends = ["rust", "prepare"]
+run = "bash scripts/bundle.sh"
+[tasks.run]
+depends = ["bundle"]
+run = "open dist/Luma.app"
