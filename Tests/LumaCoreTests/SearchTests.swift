@@ -18,10 +18,12 @@ final class SearchTests: XCTestCase {
     }
     func testSemanticRetrievalUsesRealVectors() throws {
         let engine = SearchEngine()
-        guard engine.semanticAvailable else { throw XCTSkip("English sentence embeddings unavailable") }
+        let embeddings = EmbeddingProvider(cacheDirectory: nil)
+        guard embeddings.available else { throw XCTSkip("English sentence embeddings unavailable") }
         let commands = [Command(id: "save", title: "Save Document", path: "File"), Command(id: "zoom", title: "Zoom In", path: "View"), Command(id: "print", title: "Print", path: "File")]
         engine.index(commands)
-        let results = engine.search("store my document", commands: commands)
+        engine.updateVectors(commands.map { ($0.id, embeddings.commandVector($0)) })
+        let results = engine.search("store my document", commands: commands, queryVector: embeddings.queryVector("store my document"))
         XCTAssertTrue(results.contains { $0.id == "save" && $0.semantic })
         XCTAssertEqual(results.first?.id, "save")
     }

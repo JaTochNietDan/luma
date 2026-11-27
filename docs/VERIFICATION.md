@@ -1,22 +1,27 @@
-# Verification record — 0.1.0 preview
+# Verification record — 0.1.1 preview
 
-Verified locally on an Apple silicon Mac:
+Verified on the development Mac:
 
-- Six Rust tests and four Swift integration tests pass. The real Apple sentence-embedding test ran and passed, rather than being skipped.
-- `cargo clippy --all-targets -- -D warnings` and formatting checks pass.
-- Release app builds, links the Rust static library and Sparkle 2.10.0, and contains its native dependencies.
-- Native SwiftUI preview rendered through an offscreen NSHostingView and was visually reviewed. The checked-in preview uses example commands, not menus read from a user's apps.
-- Developer ID signing with hardened runtime passes deep/strict verification.
-- Apple notarization accepted; ticket stapled and validated. Gatekeeper assessment reports Notarized Developer ID.
-- Sparkle appcast and update archive generated with the matching private Ed25519 key. Signed feed verified with Sparkle's verification tool.
-- A 15-second idle sample of the signed preview process, after a five-second warm-up, reported 0.0% CPU and unchanged cumulative CPU time (0.32 seconds). This was in a locked desktop session with demo mode, not a real-app workload; it is a limited sanity check.
-- Synthetic Rust ranking benchmark: approximately 0.71 ms per query over 2,000 commands × 512 dimensions, averaged over 100 searches. This excludes embedding generation, menu reading, serialization, and rendering.
+- 19 automated tests pass: seven Rust, five search/cache integration, and seven native application tests. Real Apple sentence embeddings ran successfully.
+- Native regression tests cover Return while search is pending, repeated TextField commit values, preserving displayed rows during search, disabled commands, and Cmd+A selection in an actual AppKit text editor.
+- A 5,000-command test deliberately stalls the embedding factory for two seconds. Text indexing/results are required within one second, and a typed `new tab` query within 500 ms. Locally the fixture completed in about 39 ms and the query emitted its result in about 0.3 ms. These measurements exclude real Accessibility scanning and SwiftUI rendering; they establish that text search does not wait for NLP.
+- Cached reopen shows rows synchronously without a second menu scan. A fresh embedding provider reads persisted vectors without regenerating them. Incremental vector updates preserve text search.
+- `cargo clippy --all-targets -- -D warnings`, formatting, and whitespace checks pass.
+- The signed bundle passes its new `--check-updater` startup validation. This caught and prevents recurrence of the missing Sparkle archive-verification setting.
+- Developer ID signing uses hardened runtime. The 0.1.1 bundle passed Apple notarization, stapling/validation, and Gatekeeper assessment.
+- The rendered native preview was reviewed after the app-picker change. It uses sample commands rather than private app menus.
 
-Still pending before calling this a stable release:
+Live checks completed on November 27, 2026:
 
-- Live UI keyboard/focus checks and executing real app commands. The Mac was locked during automated UI inspection, so these could not be verified.
-- Accessibility onboarding with the final signed identity, VoiceOver, multiple Spaces/displays, and Intel builds.
-- Interactive-session idle CPU measurement and first/warm menu discovery latency.
-- Full Sparkle installation from an older released version; this is the first release.
+- Accessibility onboarding displayed correctly. The user approved permission and authenticated the macOS prompt; System Settings showed Luma enabled.
+- Luma read real app menus. The user confirmed the physical Control + Option + Space shortcut opened the correct TextEdit context.
+- Initial live testing found Return and Cmd+A bugs. After the fixes, the user confirmed both Cmd+A selection and Return opening About TextEdit worked.
+- The initial large Safari menu exposed slow eager embedding generation. The subsequent queue/cache redesign passed the regression tests above, but its final live Safari check is pending because the Mac locked again before the new build could be launched.
 
-The initial GitHub release is intentionally labeled a preview. The checklist in DEVELOPMENT.md describes the remaining live checks.
+Remaining preview checks:
+
+- Live Safari responsiveness with the final 0.1.1 performance build, including a cold open and cached reopen.
+- Broader VoiceOver, Spaces/displays, and application compatibility coverage.
+- Interactive-session idle CPU measurement for the latest build and full Sparkle installation from an older working version. Version 0.1.0 has a broken updater and requires a manual download.
+
+Historical measurements for 0.1.0: Rust ranking averaged about 0.71 ms over 2,000 commands × 512 dimensions; a 15-second locked-session demo idle sample reported 0.0% CPU with unchanged cumulative CPU time. These are limited measurements, not guarantees for the latest version or every app.

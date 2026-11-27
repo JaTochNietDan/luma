@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     ffi::{CStr, CString, c_char, c_void},
 };
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
@@ -21,6 +21,7 @@ struct Indexed {
 #[derive(Default)]
 pub struct Engine {
     commands: Vec<Indexed>,
+    positions: HashMap<String, usize>,
 }
 #[derive(Deserialize)]
 struct Query {
@@ -31,6 +32,8 @@ struct Query {
     favorites: HashSet<String>,
     #[serde(default)]
     recents: HashSet<String>,
+    #[serde(default)]
+    limit: Option<usize>,
 }
 #[derive(Serialize, Debug)]
 struct Hit {
@@ -92,6 +95,18 @@ impl Engine {
                 }
             })
             .collect();
+        self.positions = self
+            .commands
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (c.command.id.clone(), i))
+            .collect();
+    }
+    fn set_vector(&mut self, id: &str, vector: &[f32]) {
+        if let Some(&position) = self.positions.get(id) {
+            self.commands[position].command.vector = vector.to_vec();
+            unit(&mut self.commands[position].command.vector);
+        }
     }
     fn search(&self, mut query: Query) -> Vec<Hit> {
         let q = normalize(query.query.trim());
@@ -144,7 +159,10 @@ impl Engine {
                 .then_with(|| a.1.cmp(b.1))
                 .then_with(|| a.0.id.cmp(&b.0.id))
         });
-        hits.into_iter().map(|h| h.0).collect()
+        hits.into_iter()
+            .take(query.limit.unwrap_or(usize::MAX))
+            .map(|h| h.0)
+            .collect()
     }
 }
 
@@ -181,6 +199,27 @@ pub unsafe extern "C" fn luma_index(engine: *mut c_void, json: *const c_char) ->
     1
 }
 /// # Safety
+/// Engine must be exclusively owned, id must be NUL-terminated, and vector must contain length valid floats.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn luma_set_vector(
+    engine: *mut c_void,
+    id: *const c_char,
+    vector: *const f32,
+    length: usize,
+) {
+    if engine.is_null() || id.is_null() || vector.is_null() || length == 0 || length > 4096 {
+        return;
+    }
+    let engine = unsafe { &mut *engine.cast::<Engine>() };
+    let Ok(id) = (unsafe { CStr::from_ptr(id) }).to_str() else {
+        return;
+    };
+    let vector = unsafe { std::slice::from_raw_parts(vector, length) };
+    if vector.iter().all(|v| v.is_finite()) {
+        engine.set_vector(id, vector);
+    }
+}
+/// # Safety
 /// The engine must be live and not concurrently mutated. JSON must be null or a valid NUL-terminated string. Free the result with `luma_string_free`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn luma_search(engine: *mut c_void, json: *const c_char) -> *mut c_char {
@@ -215,12 +254,28 @@ mod tests {
             vector,
         }
     }
+    #[test]
+    fn incremental_vectors_preserve_instant_text_search() {
+        let mut engine = Engine::default();
+        engine.index(vec![
+            command("save", "Save Document", vec![]),
+            command("zoom", "Zoom In", vec![]),
+        ]);
+        assert_eq!(engine.search(query("save"))[0].id, "save");
+        engine.set_vector("save", &[3.0, 0.0]);
+        engine.set_vector("zoom", &[0.0, 2.0]);
+        let mut meaning = query("store my work");
+        meaning.vector = vec![1.0, 0.0];
+        assert_eq!(engine.search(meaning)[0].id, "save");
+        assert_eq!(engine.search(query("zoom"))[0].id, "zoom");
+    }
     fn query(text: &str) -> Query {
         Query {
             query: text.into(),
             vector: vec![],
             favorites: HashSet::new(),
             recents: HashSet::new(),
+            limit: None,
         }
     }
     #[test]

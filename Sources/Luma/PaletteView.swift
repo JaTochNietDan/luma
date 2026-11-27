@@ -38,14 +38,22 @@ struct PaletteView: View {
             }.padding(20).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12)).padding(.horizontal, 18)
             HStack(spacing: 7) {
                 if let icon = model.appIcon { Image(nsImage: icon).resizable().frame(width: 16, height: 16) }
-                Text(model.appName).fontWeight(.medium)
+                Menu {
+                    ForEach(NSWorkspace.shared.runningApplications.filter {
+                        $0.activationPolicy == .regular && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier
+                    }.sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }, id: \.processIdentifier) { app in
+                        Button(app.localizedName ?? "Application") { model.load(app) }
+                    }
+                } label: {
+                    Text(model.appName).fontWeight(.medium)
+                }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Choose app: \(model.appName)")
                 Text("·")
-                Text("\(model.results.count) commands").foregroundStyle(.secondary)
+                Text(model.query.isEmpty ? "\(model.commandCount) commands" : "\(model.results.count) results").foregroundStyle(.secondary)
                 Spacer()
                 Button { model.favoritesOnly.toggle() } label: {
                     Label("Favorites", systemImage: model.favoritesOnly ? "star.fill" : "star")
                 }.buttonStyle(.plain).foregroundStyle(model.favoritesOnly ? accent : .secondary)
-                Button { model.load(model.target) } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.plain).padding(.leading, 8).help("Refresh commands").accessibilityLabel("Refresh commands")
+                Button { model.load(model.target, forceRefresh: true) } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.plain).padding(.leading, 8).help("Refresh commands").accessibilityLabel("Refresh commands")
             }.font(.system(size: 11)).padding(.horizontal, 24).padding(.vertical, 15)
             Divider().opacity(0.5)
             if model.loading {
@@ -74,7 +82,7 @@ struct PaletteView: View {
                 Label("run command", systemImage: "return")
                 Spacer()
                 Button { model.semantic.toggle() } label: {
-                    Label(model.semantic && model.semanticAvailable ? "Smart search on" : "Fuzzy search", systemImage: "sparkles")
+                    Label(model.semantic && model.semanticIndexing ? "Warming smart search…" : model.semantic && model.semanticAvailable ? "Smart search on" : "Fuzzy search", systemImage: "sparkles")
                 }.buttonStyle(.plain).foregroundStyle(accent)
                     .help(model.semanticAvailable ? "Combine local vector similarity with fuzzy matching" : "English embeddings unavailable on this Mac; fuzzy search is active")
             }.font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 24).padding(.vertical, 15)
@@ -96,7 +104,7 @@ struct PaletteView: View {
                     Spacer()
                     Text(result.command.enabled ? result.command.shortcut : "Unavailable").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(!result.command.enabled)
+            }.buttonStyle(.plain).disabled(!result.command.enabled || model.isSearching)
             Button { model.toggleFavorite(result.id) } label: {
                 Image(systemName: model.favorites.contains(result.id) ? "star.fill" : "star").font(.system(size: 12)).foregroundStyle(model.favorites.contains(result.id) ? accent : .secondary.opacity(0.5))
             }.buttonStyle(.plain).accessibilityLabel(model.favorites.contains(result.id) ? "Remove favorite" : "Favorite \(result.command.title)")

@@ -5,5 +5,6 @@ let package = Package(name: "Luma", platforms: [.macOS(.v13)], products: [.execu
     .target(name: "CLumaRust", linkerSettings: [.unsafeFlags(["-Ltarget/release", "-lluma_search"])]),
     .target(name: "LumaCore", dependencies: ["CLumaRust"]),
     .executableTarget(name: "Luma", dependencies: ["LumaCore", "Sparkle"], linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
-    .testTarget(name: "LumaCoreTests", dependencies: ["LumaCore"])
+    .testTarget(name: "LumaCoreTests", dependencies: ["LumaCore"]),
+    .testTarget(name: "LumaAppTests", dependencies: ["Luma"])
 ])

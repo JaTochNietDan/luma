@@ -25,8 +25,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Luma</string>
 <key>CFBundleIconFile</key><string>Luma</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
@@ -34,6 +34,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>SUFeedURL</key><string>https://raw.githubusercontent.com/JaTochNietDan/luma/main/appcast.xml</string>
 <key>SUPublicEDKey</key><string>2kSdftds1g33vppmbkCYKtPuRR07IyBXQ+vxv2yoYKU=</string>
 <key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
 <key>SUEnableAutomaticChecks</key><true/>
 <key>SUEnableSystemProfiling</key><false/>
 </dict></plist>
@@ -50,4 +51,5 @@ done
 codesign "${SIGN_ARGS[@]}" "$FRAMEWORK"
 codesign "${SIGN_ARGS[@]}" "$APP"
 codesign --verify --deep --strict "$APP"
+"$APP/Contents/MacOS/Luma" --check-updater
 echo "Built $APP"

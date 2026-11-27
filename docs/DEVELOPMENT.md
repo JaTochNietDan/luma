@@ -18,22 +18,24 @@ mise run bundle
 mise run run
 ```
 
-The app bundle is `dist/Luma.app`. Local builds are ad-hoc signed. Set `LUMA_SIGN_IDENTITY` to a Developer ID signing identity to build a distributable application. Accessibility permission is tied to the app’s identity/location, so keep a stable install in Applications.
+The app bundle is `dist/Luma.app`. Local builds are ad-hoc signed. Every bundle also runs `Luma --check-updater` to validate Sparkle startup configuration. Set `LUMA_SIGN_IDENTITY` to a Developer ID signing identity to build a distributable application. Accessibility permission is tied to the app’s identity/location, so keep a stable install in Applications.
 
 ## Architecture
 
 - `rust/lib.rs`: normalized command index, fuzzy/token scoring, normalized float32 vectors, cosine similarity, favorites/recents ranking, bounded C ABI.
-- `Sources/LumaCore`: Apple Natural Language embedding adapter, bounded text-to-vector cache, and Swift/Rust bridge. Embeddings stay in process.
+- `Sources/LumaCore`: Apple Natural Language embedding adapter, persistent binary float32 vector cache, and Swift/Rust bridge. Embeddings stay in process.
 - `Sources/Luma`: native SwiftUI/AppKit presentation, Accessibility access, hotkeys, and Apple service integration.
 - `scripts`: packaging, icon generation, signing, notarization, and signed Sparkle appcast generation.
 
-The Swift layer owns the native Apple objects; Rust owns the searchable index and ranking. This is a mixed-language native application, not an all-Rust UI. The C bridge has one serial worker owner and explicit string ownership. No webview runtime is embedded.
+The Swift layer owns the native Apple objects; Rust owns the searchable index and ranking. This is a mixed-language native application, not an all-Rust UI. Each Rust index has one serial search-queue owner and explicit string ownership. Vector batches cross the C bridge as float buffers rather than JSON. No webview runtime is embedded.
 
-Menus are scanned only on palette invocation/refresh, with a depth limit, command cap, per-app AX messaging timeout, and scan deadline. No timer scans apps. Search is coalesced over 40 ms and outdated results cannot replace current ones. Apple embeddings are cached by command text (at most about 6,000 entries before pruning); normalized vectors and text are cached in Rust until the next index. Sparkle independently performs its periodic update checks.
+Menus are read on a separate Accessibility queue with breadth-first traversal, a depth limit, a 5,000-command cap, per-call messaging timeouts, and a five-second scan deadline. Partial text indexes reach the UI during scanning, so ordinary File/Edit/View commands appear ahead of deep history trees. Six in-memory app snapshots are cached for 30 seconds; Refresh bypasses the cache. Accessibility references are revalidated for title and enabled state before execution.
+
+Text search has no debounce and no embedding/model initialization on its queue. The UI displays up to 200 results while Rust ranks the full indexed menu. A separate utility queue generates missing vectors in batches of eight, giving query embeddings a chance to run between batches. Semantic query refinement is coalesced over 80 ms and preserves the selected command. A maximum of 8,192 command vectors are cached locally as binary float32 data under SHA-256 keys, partitioned by Apple's model revision and dimension. Search-query vectors are memory-only. Closing/deactivating the palette cancels outstanding menu and vector work and flushes changed vectors to disk. There is no background polling; Sparkle independently performs its periodic update checks.
 
 ## Verification
 
-`mise run test` runs Rust tests plus Swift integration tests, including real Apple sentence embeddings when available. Rust tests cover fuzzy ranking, Unicode normalization, multi-token queries, vector dimension mismatch, semantic retrieval, index replacement, favorites, and malformed C bridge input.
+`mise run test` runs Rust tests plus Swift integration tests, including real Apple sentence embeddings when available. Tests cover fuzzy ranking, Unicode normalization, multi-token queries, vector dimension mismatch, incremental semantic indexing, cache persistence, index replacement, favorites, and malformed C bridge input. Native app regressions cover Return submission, text-binding commits, Cmd+A, disabled commands, and cached reopen. A 5,000-command test intentionally stalls the embedding factory for two seconds and requires text results before that stall ends.
 
 ```sh
 mise exec -- cargo test --release benchmark_two_thousand_commands -- --nocapture

@@ -8,6 +8,25 @@ import LumaCore
 final class PalettePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Accessory apps have no Edit menu to route these standard shortcuts.
+        if let editor = firstResponder as? NSTextView, editor.isEditable {
+            let modifiers = event.modifierFlags.intersection([.command, .shift, .control, .option])
+            if modifiers == .command {
+                switch event.charactersIgnoringModifiers?.lowercased() {
+                case "a": editor.selectAll(nil); return true
+                case "c": editor.copy(nil); return true
+                case "v": editor.paste(nil); return true
+                case "x": editor.cut(nil); return true
+                case "z": editor.undoManager?.undo(); return true
+                default: break
+                }
+            } else if modifiers == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "z" {
+                editor.undoManager?.redo(); return true
+            }
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
@@ -19,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var monitor: Any?
     var previousApp: NSRunningApplication?
     var activationObserver: NSObjectProtocol?
+    var deactivationObserver: NSObjectProtocol?
     var updater: SPUStandardUpdaterController?
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -31,28 +51,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
             self?.previousApp = app
         }
-        panel = PalettePanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 540), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        deactivationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.model.suspendBackgroundWork()
+        }
+        panel = PalettePanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 540), styleMask: [.borderless], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
         panel.level = .floating; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = true
         panel.isMovableByWindowBackground = true; panel.delegate = self
         panel.contentView = NSHostingView(rootView: PaletteView(model: model))
         model.dismiss = { [weak self] in self?.panel.orderOut(nil) }
+        model.canExecute = { [weak self] in self?.panel.isVisible == true && NSApp.isActive }
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "sparkle.magnifyingglass", accessibilityDescription: "Luma")
         rebuildMenu()
         registerHotkey()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.panel.isKeyWindow else { return event }
+            guard let self, self.panel.isKeyWindow, event.window == self.panel else { return event }
             switch event.keyCode {
-            case 53: self.panel.orderOut(nil); return nil
+            case 36, 76:
+                if let editor = self.panel.firstResponder as? NSTextView, editor.hasMarkedText() { return event }
+                if !event.isARepeat { self.model.execute() }
+                return nil
+            case 53: self.dismissPalette(); return nil
             case 125: self.model.move(1); return nil
             case 126: self.model.move(-1); return nil
             default: return event
             }
         }
-        if model.demo || !UserDefaults.standard.bool(forKey: "onboarded") {
+        if model.demo || !model.trusted || !UserDefaults.standard.bool(forKey: "onboarded") {
             showPalette(); UserDefaults.standard.set(true, forKey: "onboarded")
         }
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !panel.isVisible { showPalette() }
+        return true
     }
     func rebuildMenu() {
         let menu = NSMenu()
@@ -90,7 +123,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             alert.informativeText = "Open Luma from the menu bar and choose the other shortcut."; alert.runModal()
         }
     }
-    func togglePalette() { if panel.isVisible { panel.orderOut(nil) } else { showPalette() } }
+    func dismissPalette() {
+        model.suspendBackgroundWork()
+        panel.orderOut(nil)
+        if let target = model.target, !target.isTerminated {
+            target.activate(options: [.activateIgnoringOtherApps])
+        }
+    }
+    func togglePalette() { if panel.isVisible { dismissPalette() } else { showPalette() } }
     @objc func showPalette() {
         let front = NSWorkspace.shared.frontmostApplication
         let target = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? previousApp : front
@@ -100,9 +140,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let frame = screen?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: frame.midX - 340, y: frame.midY - 200))
         }
+        NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
     }
-    func windowDidResignKey(_ notification: Notification) { panel.orderOut(nil) }
     @objc func toggleShortcut() {
         UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "alternateShortcut"), forKey: "alternateShortcut")
         registerHotkey(); rebuildMenu()
@@ -130,7 +170,8 @@ enum LumaApp {
             let model = PaletteModel(); model.demo = true; model.appName = "Preview workspace"
             let engine = SearchEngine(); engine.index(PaletteModel.samples)
             model.results = engine.search("", commands: PaletteModel.samples)
-            model.semanticAvailable = engine.semanticAvailable
+            model.commandCount = PaletteModel.samples.count
+            model.semanticAvailable = EmbeddingProvider(cacheDirectory: nil).available
             let content = PaletteView(model: model).environment(\.colorScheme, .dark).background(Color(red: 0.09, green: 0.09, blue: 0.12))
             let host = NSHostingView(rootView: content)
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: 540), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -144,6 +185,17 @@ enum LumaApp {
             return
         }
         let app = NSApplication.shared
+        if CommandLine.arguments.contains("--check-updater") {
+            let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+            do {
+                try controller.updater.start()
+                print("Sparkle updater configuration validated")
+            } catch {
+                fputs("Sparkle configuration failed: \(error.localizedDescription)\n", stderr)
+                exit(EXIT_FAILURE)
+            }
+            return
+        }
         let delegate = AppDelegate()
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
